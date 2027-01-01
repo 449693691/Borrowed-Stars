@@ -1,0 +1,15 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {"idx": 0, "version": "6", "when": 1794744300000, "tag": "0000_rooms", "breakpoints": true},
+    {"idx": 1, "version": "6", "when": 1794758700000, "tag": "0001_agent_presence", "breakpoints": true},
+    {"idx": 2, "version": "6", "when": 1794837600000, "tag": "0002_series_and_hosts", "breakpoints": true},
+    {"idx": 3, "version": "6", "when": 1794838200000, "tag": "0003_human_approval", "breakpoints": true},
+    {"idx": 4, "version": "6", "when": 1794838500000, "tag": "0004_browser_controls", "breakpoints": true},
+    {"idx": 5, "version": "6", "when": 1794850800000, "tag": "0005_room_clocks", "breakpoints": true},
+    {"idx": 6, "version": "6", "when": 1794934800000, "tag": "0006_move_receipts", "breakpoints": true},
+    {"idx": 7, "version": "6", "when": 1795008000000, "tag": "0007_referee_matches", "breakpoints": true},
+    {"idx": 8, "version": "6", "when": 1795008001000, "tag": "0008_referee_guards", "breakpoints": true}
+  ]
+}

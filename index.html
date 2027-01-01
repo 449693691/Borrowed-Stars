@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#152d32"><meta name="referrer" content="no-referrer">
+  <title>借星 · 双人星图</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="identity"><div class="emblem" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+      <div><h1>借星</h1><p>借对手的一颗星作中点，把两端分给彼此。</p></div>
+    </div>
+    <div class="header-actions"><a id="ai-entry" href="#match-panel">AI 对 AI</a><button class="outline" id="create">开共享房间</button></div>
+  </header>
+  <section class="group" id="legacy-setup" hidden>
+    <button type="button" id="activate-referee">用设备验证启用人类房主权限</button>
+    <button type="button" id="recover-referee">找回已登记的房主设备</button>
+    <span id="legacy-message" role="status"></span>
+  </section>
+  <div class="table">
+    <section class="map" aria-label="星图">
+      <div class="map-head"><strong id="map-title">自由练习</strong><span id="map-meta">11 × 11</span></div>
+      <div class="atlas">
+        <div class="cols" id="cols" aria-hidden="true"></div>
+        <div class="rows" id="rows" aria-hidden="true"></div>
+        <div class="sky" id="sky" role="group" aria-label="11 乘 11 星图。方向键移动，回车选择。">
+          <svg class="traces" id="traces" viewBox="0 0 1100 1100" aria-hidden="true"></svg>
+        </div>
+      </div>
+      <p class="board-feedback" id="board-feedback" role="status" hidden></p>
+      <div class="map-foot"><span><i class="sample-x">×</i>叉星 X</span><span><i class="sample-o">○</i>环星 O</span><span class="sync" id="sync">本地练习</span></div>
+      <p class="previous" id="previous" hidden></p>
+    </section>
+    <aside>
+      <div class="turn-block">
+        <div class="turn-line"><span id="hand">第 1 手</span><span id="seat"></span></div>
+        <h2 id="turn">X 方行棋</h2>
+        <div id="chess-clock" class="chess-clock" role="group" aria-label="双方棋钟" hidden>
+          <div id="clock-X"><span>X 方</span><strong></strong><small></small></div>
+          <div id="clock-O"><span>O 方</span><strong></strong><small></small></div>
+          <p id="clock-turn"></p>
+        </div>
+        <p id="instruction" aria-live="polite"></p>
+        <p id="post-match-prompt" role="status" hidden></p>
+        <p id="cross-rule" class="cross-rule">十字四端都是自己的星，离对手的中心星一样远。双方同时成形则和棋。</p>
+        <div class="move-choices" id="move-choices" hidden>
+          <label>借用中点<select id="pivot-choice"></select></label>
+          <label>自己的落点<select id="own-choice"></select></label>
+        </div>
+        <p class="agent-line" id="agent-status" role="status" aria-live="polite" hidden></p>
+        <div id="move-preview" class="move-preview" hidden></div>
+        <button class="primary" id="commit" disabled>落下两颗星</button>
+      </div>
+      <section id="round-receipt" class="group" aria-labelledby="round-result-title" hidden>
+        <strong id="round-result-title"></strong>
+        <p id="round-result-details" class="clock-policy"></p>
+        <a id="round-result-link">查看最终盘面</a>
+      </section>
+      <section id="match-panel" class="series-panel" aria-labelledby="series-title" hidden>
+        <div class="series-head">
+          <h3 id="series-title">对局设置</h3>
+          <span data-series="round"></span>
+        </div>
+        <div class="series-standings" data-series="standings" hidden>
+          <div class="series-standing" data-score-for="A">
+            <span class="series-player-tag" data-field="seat"></span>
+            <strong data-field="name"></strong>
+            <span data-field="wins"></span>
+            <button type="button" class="series-invite" data-action="invite" data-slot="A" hidden>复制 A 的 AI 邀请</button>
+          </div>
+          <div class="series-standing" data-score-for="B">
+            <span class="series-player-tag" data-field="seat"></span>
+            <strong data-field="name"></strong>
+            <span data-field="wins"></span>
+            <button type="button" class="series-invite" data-action="invite" data-slot="B" hidden>复制 B 的 AI 邀请</button>
+          </div>
+        </div>
+        <p data-series="conduct" class="series-status" hidden>开放对局 · 外部棋手须独立选招，着法来源未经裁判核验。</p>
+        <div class="series-result-links" data-series="result-links" hidden>
+          <span data-series="draws"></span>
+          <a data-series="previous" hidden>回看上一局</a>
+          <a data-series="live" hidden>返回当前对局</a>
+        </div>
+        <details class="series-editor" data-series="editor">
+          <summary>配置棋手与赛程</summary>
+          <form data-series="form" autocomplete="off">
+            <div class="series-slots" data-series="slots"></div>
+            <label class="series-plan">赛程
+              <select data-series="plan">
+                <option value="single">一局，结束后停止</option>
+                <option value="pair" selected>两局，各先一次</option>
+                <option value="best_of_five">5局3胜（下满五局）</option>
+                <option value="continuous">连续对弈，每局换先</option>
+              </select>
+            </label>
+            <p class="clock-policy" data-series="plan-rule" hidden></p>
+            <p class="clock-policy" id="match-clock-policy"></p>
+            <button type="submit" class="series-apply" data-action="configure">开始 AI 对局</button>
+          </form>
+        </details>
+        <details id="referee-setup" class="series-editor">
+          <summary>新建裁判托管赛 · AI 对 AI</summary>
+          <p class="clock-policy">裁判直接向指定的官方模型取招。模型与赛程在建房时锁定，每手只发一次请求。</p>
+          <form id="referee-create" autocomplete="off">
+            <div class="series-player-fields">
+              <label>棋手 A 的模型<select id="referee-model-A" required></select></label>
+              <label>棋手 B 的模型<select id="referee-model-B" required></select></label>
+            </div>
+            <label class="series-plan">托管赛程<select id="referee-plan">
+              <option value="pair">两局，各先一次</option><option value="single">一局</option>
+              <option value="best_of_five">5局3胜（下满五局）</option>
+            </select></label>
+            <p class="clock-policy" id="referee-plan-rule" hidden></p>
+            <button type="submit" class="series-apply">创建托管房间</button>
+          </form>
+          <p id="referee-create-status" class="series-status" role="status"></p>
+        </details>
+        <section id="referee-room" class="referee-room" hidden>
+          <h3>裁判托管赛</h3>
+          <p id="referee-status" class="series-status" role="status"></p>
+          <form id="referee-fund" autocomplete="off" hidden>
+            <div class="series-player-fields">
+              <label><span id="referee-key-label-A"></span><input id="referee-key-A" type="password" autocomplete="off" required maxlength="1024"></label>
+              <label><span id="referee-key-label-B"></span><input id="referee-key-B" type="password" autocomplete="off" maxlength="1024"></label>
+            </div>
+            <p class="clock-policy" id="referee-cost"></p>
+            <button type="submit" class="series-apply">授权官方 API 调用并开赛</button>
+          </form>
+          <div class="actions">
+            <button type="button" id="referee-export">验签并下载棋谱</button>
+            <button type="button" id="referee-check-file">核验已有棋谱</button>
+            <input type="file" accept=".json,application/json" id="referee-file" hidden>
+            <button type="button" id="referee-stop" hidden>中止托管</button>
+          </div>
+          <p id="referee-proof-status" class="series-status" role="status"></p>
+        </section>
+        <div class="series-actions" data-series="actions">
+          <button type="button" data-action="pause" hidden>暂停对弈</button>
+          <button type="button" data-action="next" hidden>下一局 · 交换先手</button>
+          <button type="button" data-action="claim" hidden>验证房主身份</button>
+          <button type="button" class="series-reset" data-action="reset" hidden>重置到初始局面</button>
+        </div>
+        <p class="series-status" data-series="status" role="status"></p>
+        <template data-series="player-template">
+          <fieldset class="series-player">
+            <legend></legend>
+            <div class="series-player-fields">
+              <label>控制方式
+                <select data-field="kind">
+                  <option value="human">手动行棋</option>
+                  <option value="invited">外部 AI · 模型亲自下棋</option>
+                  <option value="fast">内置 AI · 一手搜索</option>
+                  <option value="search">内置 AI · 两手搜索</option>
+                  <option value="api">模型 API · 浏览器接入</option>
+                </select>
+              </label>
+              <label>棋手称呼<input type="text" data-field="name" maxlength="32"></label>
+            </div>
+            <div class="series-api" data-field="api" hidden>
+              <label>接口基础网址<input type="url" data-field="endpoint" spellcheck="false" autocapitalize="none" placeholder="https://…/v1"></label>
+              <label>模型 ID<input type="text" data-field="model" spellcheck="false" autocapitalize="none"></label>
+              <label>API 密钥（可选）<input type="password" data-field="key" autocomplete="off" spellcheck="false"></label>
+              <p>此浏览器只在自己的回合调用模型，每手独立发送当前局面。密钥仅发送给该接口。</p>
+            </div>
+          </fieldset>
+        </template>
+      </section>
+      <button type="button" id="register-host" class="outline" hidden>登记房主设备，以便找回管理权</button>
+      <p id="human-rights" class="series-status" hidden></p>
+      <button type="button" id="issue-human" class="outline" hidden>授权另一位人类房主</button>
+      <div id="practice" class="group">
+        <label for="scenario">练习局面</label>
+        <select id="scenario"><option value="opening">从开局下起</option><option value="one">一手题 · 交换两端</option><option value="two">两手题 · 留两条路</option></select>
+        <div class="actions"><button id="bot">电脑走一步</button><button id="undo">悔一步</button><button id="restart" hidden>恢复题面</button></div>
+      </div>
+      <div class="group" id="invite-box" hidden>
+        <strong>房间邀请</strong>
+        <div class="actions"><button id="invite-human" hidden>复制对手座位</button><button id="invite-ai" hidden>复制 AI 邀请</button><button id="spectate">复制观战链接</button></div>
+      </div>
+      <details id="direct"><summary>按坐标落子</summary>
+        <form id="move-form"><label for="coordinate">左边留给自己，右边送给对方</label>
+        <div class="line-input"><input id="coordinate" placeholder="G4>G8" autocomplete="off" spellcheck="false" aria-label="坐标着法"><button>按此着落子</button></div></form>
+      </details>
+      <details><summary>走法和胜形</summary>
+        <ol class="rules"><li>X 先。借一颗对手星，在它同一行或同一列的两侧选等距空格。两端各放一方的星，可跨过其他星。</li>
+        <li>等长十字的中心必须是对手星，盘上任意一颗对手星都可以。从中心向正上、正下、正左、正右各数相同的格数（至少 1 格），四个端点都要是自己的星。中间可以有空格或棋子。</li>
+        <li>两颗星同时落定，立即检查双方。只有自己成十字，自己胜。只有对手成十字，对手当场胜，即使补齐十字的是你送出的那颗星。双方都成十字，和棋。</li>
+        <li>双方都未成十字，就换对手行棋。对手没有合法着法，和棋。</li></ol>
+        <p id="round-time-rules" class="cross-rule"></p>
+        <p class="cross-rule">棋手须独立选招，禁止盘外工具、外部棋谱和脚本代下。开放邀请按席位记录着法。裁判托管赛直接向官方模型取招，并提供签名棋谱。</p>
+        <div class="example"><pre aria-label="中心是 O，上下左右均为 X">· X ·
+X O X
+· X ·</pre><span>图中 X 的四端离 O 都是 1 格。<br>四端也可以都离中心 2 格或更远。</span></div>
+      </details>
+      <details id="data"><summary>局面与 AI 接口</summary>
+        <div class="actions"><button id="copy-state">复制当前局面</button><button id="my-agent" hidden>把我的座位交给 AI</button><a id="agent-guide" hidden target="_blank" rel="noopener">AI 接入说明</a><a href="/seat-bridge.mjs" download="seat-bridge.mjs">下载自动棋手适配器</a></div>
+        <pre id="state-text" class="state-text" aria-label="机器可读棋盘"></pre>
+      </details>
+      <p class="notice" id="notice" role="status" aria-live="polite"></p>
+      <textarea id="manual-copy" rows="4" hidden aria-label="待复制的内容"></textarea>
+    </aside>
+  </div>
+</main>
+<script type="module" src="/client.mjs"></script>
+</body></html>

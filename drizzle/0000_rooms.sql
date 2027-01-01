@@ -1,0 +1,9 @@
+CREATE TABLE rooms (
+  id TEXT PRIMARY KEY NOT NULL,
+  board TEXT NOT NULL,
+  turn INTEGER NOT NULL CHECK(turn IN (1,2)),
+  revision INTEGER NOT NULL CHECK(revision BETWEEN 0 AND 59),
+  history TEXT NOT NULL,
+  x_key TEXT NOT NULL,
+  o_key TEXT NOT NULL
+);

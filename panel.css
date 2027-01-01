@@ -1,0 +1,57 @@
+.series-panel {
+  padding: 15px 0;
+  border-top: 1px solid var(--line, #cacec2);
+  min-width: 0;
+}
+.series-panel [hidden] { display: none !important; }
+.referee-room{border-top:1px solid var(--line);padding:12px 0}
+.referee-room h3{margin:0;font-size:16px}.referee-room form{display:grid;gap:8px}
+.referee-room label,.series-editor #referee-create label{display:grid;gap:4px;min-width:0;font-size:13px}
+.referee-room input,#referee-create select{width:100%}
+.series-head, .series-result-links, .series-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.series-head { justify-content: space-between; }
+.series-head h3 { margin: 0; font-size: 16px; color: var(--ink, #183332); }
+.series-head span, .series-result-links { color: var(--muted, #536962); font-size: 13px; }
+.series-standings, .series-player-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.series-standings { margin-top: 10px; }
+.series-standing {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  background: #e9eee5;
+  border-radius: 6px;
+}
+.series-standing strong { color: var(--ink, #183332); font-size: 14px; overflow-wrap: anywhere; }
+.series-player-tag, .series-standing [data-field="wins"] { color: var(--muted, #536962); font-size: 12px; }
+.series-standing .series-invite { font-size: 12px; padding: 4px 6px; justify-self: start; margin-top: 4px; }
+.series-result-links { margin-top: 8px; }
+.series-panel .series-editor { border: 0; padding: 10px 0 0; }
+.series-panel .series-editor[open] summary { margin-bottom: 10px; }
+.series-editor form, .series-slots, .series-api { display: grid; gap: 9px; }
+.series-player { min-width: 0; margin: 0; padding: 8px 10px 10px; border: 1px solid var(--line, #cacec2); border-radius: 7px; }
+.series-player legend { padding: 0 5px; font-size: 13px; font-weight: 600; }
+.series-panel label { display: grid; min-width: 0; gap: 4px; color: var(--muted, #536962); font-size: 13px; font-weight: 500; }
+.series-panel input, .series-panel select { min-width: 0; width: 100%; font-size: 14px; }
+.series-player-fields { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.series-api { margin-top: 9px; }
+.series-api p, .series-status { margin: 0; color: var(--muted, #536962); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.series-panel .series-apply { background: #28574d; border-color: #28574d; color: #fff; padding: 10px 13px; }
+.series-panel .series-apply:hover:not(:disabled) { background: #1e493f; }
+.series-actions { margin-top: 10px; gap: 6px; }
+.series-actions button { font-size: 13px; padding: 7px 10px; }
+.series-actions:empty, .series-status:empty { display: none; }
+.series-status:not(:empty) { margin-top: 7px; }
+@media (max-width: 360px) {
+  .series-player-fields { grid-template-columns: 1fr; }
+}

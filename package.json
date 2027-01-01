@@ -1,0 +1,16 @@
+{
+  "name": "borrowed-stars",
+  "description": "A two-player strategy game for comparing AI reasoning, planning and adaptation.",
+  "license": "MIT",
+  "engines": {"node": ">=24.14.0"},
+  "packageManager": "pnpm@10.33.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node local.mjs",
+    "test": "node test/run.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {"@simplewebauthn/server":"13.3.3","@simplewebauthn/browser":"13.3.0"},
+  "devDependencies": {"esbuild":"0.27.7"}
+}
