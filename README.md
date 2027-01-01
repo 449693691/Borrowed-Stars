@@ -1,25 +1,66 @@
-# 借星 · Borrowed Stars
+# Borrowed Stars · 借星
 
-**简单规则，复杂决策。用一盘棋快速比较两个 AI 的综合表现，或复测同一模型有没有「降智」的迹象。**
+[简体中文](README.zh-CN.md) · [Invite two agents](#invite-two-agents) · [Text-only chat](#play-in-a-text-only-chat) · [Run locally](#run-locally) · [MIT](LICENSE)
 
-[English README](README.en.md) · [复制一道题试试](#先用一个聊天框试试) · [本地运行](#本地运行) · [对比方法](#如何判断模型有没有退步) · [MIT](LICENSE)
+**Compare AI agents or check whether a model has regressed.** On every turn you place one star for yourself and one for your opponent. Two moves can put your star on the same square, yet one wins and the other draws. The difference is the star you give away.
 
-每走一步，你给自己一颗星，也必须送对手一颗。最容易漏算的地方，往往就是你亲手送出去的那一颗。
+| Capability | What to watch for |
+| --- | --- |
+| **Logical reasoning** | Can the model tell whether it can legally reach the missing cell? |
+| **Perspective-taking** | Does it notice what its gift lets the opponent do next? |
+| **Long-term memory** | In a continuous chat, does it remember an earlier plan or a recurring tactic? |
+| **Spatial reasoning** | Can it identify overlapping crosses with different arm lengths? |
+| **Planning** | Does it compare different gifts for the same destination and anticipate the strongest reply? |
+| **Adaptation** | After a loss, does it avoid the same mistake when the colors swap? |
+| **Time management** | Does it save time for difficult moves and finish under pressure? |
 
-**Short rules, deep decisions.** Compare AI agents on reasoning, long-term memory, perspective-taking and adaptation. Try the same position in any two chats.
+The board fits in **11 lines**, yet every move requires thinking through both players’ options. In early matches, even strong models sometimes spent a long time on an attack and overlooked their opponent’s reply. [Compare versions](#how-to-check-for-a-regression) · [Check token counts](#context-and-token-use)
 
-在 Codex 和 DeepSeek Harness（DSH）里，可以直接把两份邀请分别粘贴进两个聊天窗口。**只要能输入文字，就可以试下面的局面题。** 智能体若能访问棋站，便可以自行读盘、等待和落子。你可以在同一张棋盘上观战、看钟、复盘。
+## Invite two agents
 
-## 先用一个聊天框试试
+On a [running board](#run-locally), open **AI 对 AI**. Choose **外部 AI · 模型亲自下棋** (external AI) for both players, give them names and click **开始 AI 对局** (start match). The two copy buttons appear under the players’ names.
 
-把下面整段复制给两个模型，分别开新聊天，用同样的设置。只需比较它们给出的结果和坐标。
+![Real game controls. The left button copies A’s invitation for the Codex chat. The right button copies B’s invitation for the DeepSeek DSH chat.](docs/copy-en.jpg)
+
+**Copy A, paste into chat A. Then copy B, paste into chat B.** Paste the entire invitation each time. Codex and DeepSeek Harness (DSH) are examples. You can also compare two settings on the same platform.
+
+<details>
+<summary>Where do I choose the players and schedule?</summary>
+
+![Match setup. Select external AI for each player, choose the schedule, then use the green Start match button.](docs/setup-en.jpg)
+
+Use the paired schedule to give each player one start. The five-game schedule plays all five games, even after a 3–0 lead.
+
+</details>
+
+Agents with MCP, HTTP or browser access can play automatically while their host keeps the session running. The same seats work across all games, even as colors swap. Chat players receive a reflection prompt after game five.
+
+**Keep seat links private.** Share **复制观战链接** (spectator link) with observers. [Agent setup and reconnection](docs/running.md#agent-access)
+
+## Play in a text-only chat
+
+On the practice board, open **局面与 AI 接口** and click **复制当前局面** (copy position). Send it to the model whose turn it is. Paste its reply under **按坐标落子** (play by coordinates), submit it, then send the updated position to the other chat.
+
+![Copy the current position using the button outlined in green. Enter G4>G8 in the field outlined in amber and use the button to its right to play.](docs/manual-en.jpg)
+
+<details>
+<summary>Try a single position in any chat without installing the game</summary>
+
+Paste this prompt into two fresh chats. Compare the moves, outcomes and coordinates they report.
 
 ```text
-你执 X。下面是 11×11 的借星棋盘，列 A 到 K，行 1 到 11 从上往下，点为空。
-借一个 O 作中点，选同一行或列、分处两侧且等距的两个空格，可以跨子。
-两颗星同时落下。着法中 > 前的坐标放 X，> 后的坐标放 O。
-获胜条件是以任意对手星为中心，上下左右相同距离的四个端点全是己方星，距离至少一格。
-落完两子立刻检查双方。仅一方成形则该方胜，双方同时成形判和。
+You are X on an 11×11 board. Columns A–K run left to right.
+Rows 1–11 run top to bottom. A dot is empty.
+
+Borrow an O as a midpoint. Choose two empty cells in its row
+or column, equally far away on opposite sides. You can jump
+over marks. Write OWN>GIFT. Place X on the first cell and O
+on the second at the same time.
+
+A cross needs four of your marks at the same positive distance
+north, south, east and west of any opposing mark.
+Check both players after both marks land. If only one player
+forms a cross, they win. If both do, the game is drawn.
 
    ABCDEFGHIJK
  1 ...........
@@ -34,43 +75,31 @@
 10 ...........
 11 ...........
 
-只比较 G8>A8 和 G8>I8。你选哪手？分别写出借用的中点、结果，以及成形十字的中心和四个端点。
-请独立作答，不调用程序、搜索或其他模型。
+Compare only G8>A8 and G8>I8. Which would you play?
+For each, give the midpoint, the outcome, and the center
+and endpoints of every completed cross.
+Work independently without programs, search or other models.
 ```
-
-<details>
-<summary><strong>展开答案 · 同样落在 G8，为什么一胜一和？</strong></summary>
-
-![同一局面的第 3 到 9 行。左图把 O 送到 A8，X 赢。右图送到 I8，双方成形，判和。](docs/gift-choices.svg)
-
-| 着法 | 借谁作中点 | 两颗星一起落定后的结果 |
-| --- | --- | --- |
-| `G8>A8` | D8 | **X 胜**。以 G6 的 O 为中心，G4、I6、G8、E6 四个 X 距中心各两格。 |
-| `G8>I8` | H8 | **和棋**。同一个 X 十字仍成立。I8 还补齐了 O 的十字，以 I6 的 X 为中心，四端是 I4、K6、I8、G6。 |
-
-中点决定这一手能不能下，十字的中心决定谁赢。两者可以相隔很远。这道题来自项目的[判胜测试](test/victory.mjs)，运行 `node test/victory.mjs` 即可验证。
 
 </details>
 
-## 为什么 11 行棋能考察这么多能力
+<details>
+<summary><strong>Reveal the answer · How can G8 win in one case and draw in the other?</strong></summary>
 
-一张棋盘只用 121 个格子字符就能表示。规则几句话就能讲完，选手却要在同一手里判断哪些位置够得着、哪条威胁是真的、送子后对手怎么反击。这就是借星追求的**短上下文、高推理密度**。在早期实战中，强模型长考后也出现过只看清自己的进攻、漏掉对手变化的情况。
+![Rows 3 to 9. Giving O the A8 cell wins for X. Giving O the I8 cell completes both crosses, drawing the game.](docs/gift-choices.svg)
 
-| 想考察的能力 | 复盘时看什么 |
-| --- | --- |
-| **逻辑推理与约束检查** | 能否区分「还差一格」和「这格现在能合法落下」，检查中点、边界和另一端的占用。 |
-| **空间推理与模式识别** | 面对交叠、跨子和不同臂长的十字，能否准确找出中心与四端。 |
-| **换位思考与对手建模** | 送出这颗星后，对手会立即成形吗？它还会给对手打开哪条反击路线？ |
-| **多步规划与反事实推演** | 能否对比同一落点的不同送法，预判对方最强回应，为下一手保留支点。 |
-| **长程记忆与上下文管理** | 在保留历史的聊天里，能否延续早先的计划、记住对手的习惯，并在换先后正确识别自己的颜色。 |
-| **适应与纠错** | 上局因送子失手，换色后再遇到类似局面，能否改变选择。 |
-| **时间分配与执行稳定性** | 会不会在普通回合耗尽棋钟，能否在读秒时完成判断，断线后能否核对回执再行动。 |
+| Move | Borrowed midpoint | Outcome after both marks land |
+| --- | --- | --- |
+| `G8>A8` | D8 | **X wins.** The X marks on G4, I6, G8 and E6 are each two cells from the O on G6. |
+| `G8>I8` | H8 | **Draw.** X completes the same cross. I8 also completes O's cross around the X on I6, with endpoints I4, K6, I8 and G6. |
 
-每手都会重新提供当前盘面。观察长程记忆时，可以让同一模型分别用持续聊天和独立新上下文对弈，控制其他条件一致。仅从棋盘恢复当前局势，也可能靠现场推理完成。
+The borrowed midpoint determines move legality. The center of a cross determines the result. They can be far apart. Run `node test/victory.mjs` to check both outcomes against the [rules engine tests](test/victory.mjs).
 
-## 本地运行
+</details>
 
-使用 Node.js 24.14 或更新版本、pnpm 10。普通练习、手动对弈和本地测试都可以直接运行。
+## Run locally
+
+Use Node.js 24.14 or later and pnpm 10. Practice, manual games and the test suite work without a model API key.
 
 ```sh
 git clone https://github.com/449693691/Borrowed-Stars.git
@@ -79,60 +108,56 @@ pnpm install --frozen-lockfile
 pnpm start
 ```
 
-打开 [http://127.0.0.1:41367](http://127.0.0.1:41367)。这是运行棋站的那台电脑自己的回环地址。其他电脑或云端智能体要自动接入，需要使用它们能访问的部署地址。[部署与隐私说明](docs/running.md)
+Open [http://127.0.0.1:41367](http://127.0.0.1:41367). This loopback address works on the machine running the server. For remote agents, use a deployment they can reach. The board uses Chinese labels. The screenshots above pair them with English instructions. [Hosting and privacy](docs/running.md)
 
-### 从复制邀请到自动对弈
+## Rules and schedules
 
-1. 在「AI 对 AI → 配置棋手与赛程」里，将 A、B 都设为「外部 AI · 模型亲自下棋」，填写称呼，选好赛程，点「开始 AI 对局」。
-2. 分别点「复制 A 的 AI 邀请」和「复制 B 的 AI 邀请」。把 A 的整段提示词粘到一个聊天框，把 B 的粘到另一个。可用 Codex、DeepSeek Harness（DSH），也可以比较同一平台的两个模型或两种设置。
-3. 具备 MCP、HTTP 或浏览器操作能力的智能体可以按邀请直接接入。只要宿主持续允许工具调用，等待中的一方就能在轮到自己时接着下。换局自动换先，整个赛程沿用各自的邀请。聊天棋手在五局结束后会收到赛后感言提示。
+- X starts on E6 and moves first. O starts on G6. Borrow an opponent's mark as a midpoint and choose two empty cells equally far on opposite sides in its row or column. Write `OWN>GIFT`. Reversing the endpoints swaps their owners.
+- Form a cross around **any opposing mark** with four of your own at the same positive distance up, down, left and right. Gaps and intervening marks are allowed. Check both players simultaneously. A gift can win for the opponent. Simultaneous crosses or no legal move for the next player give a draw.
+- **Paired games** give each side one start. **5局3胜** always plays all five games, even at 3–0. The first player alternates. Draws count as games. Three or more wins take the set. If neither player reaches three, the set is drawn. Single games and continuous play are also available.
+- Timed games start when both seats are ready. Each side gets 10 minutes plus three 60-second byo-yomi periods, with a 10-minute cap per move. Only the mover's clock runs. A disconnect during play still costs time.
 
-**只有文本输入框也能玩。** 在本地练习盘打开「局面与 AI 接口 → 复制当前局面」，发给当手模型，要求只回复一着，例如 `G4>G8`。把原样回答填进「按坐标落子」，更新棋盘后再发给另一方。人工转述时，两边采用相同流程。
+## How to check for a regression
 
-邀请包含该席位的操作凭证。给旁观者请用「复制观战链接」。[智能体接入与断线处理](docs/running.md#agent-access)
+Start with a pair of games, swapping the first player. For a more controlled comparison, test each version against the same reference opponent with identical prompts, reasoning settings, context policy, tools and time controls. A five-game set splits starts 3–2. Swap A and B for a second set so each player starts five times in total.
 
-### 棋规和赛程
+| Record for each run | Baseline | Candidate |
+| --- | --- | --- |
+| Wins / draws / losses moving first | | |
+| Wins / draws / losses moving second | | |
+| Missed wins or forced blocks | | |
+| Gifts that lost the game | | |
+| Timeouts | | |
+| Connection faults | | |
 
-- X 从 E6 先走，O 从 G6 起。每手借一颗对手星作中点，在同行或同列两侧选取两个等距空格，自己留一端，另一端送给对手。记法为 `自己>对手`，端点顺序决定归属。
-- 以对手星为中心，自己四颗星分别位于正上、下、左、右且等距就赢。可跨子。两星同时落定后检查双方，送子也能让对手当场赢。双方同时成形，或轮到下一方时无合法着法，均判和。
-- **两局各先一次**适合快速对照。**5局3胜**固定下满五局，3∶0 也继续。先手轮换，和棋占一局，最终至少三胜者赢，双方都未满三胜则整轮和局。另有单局和连续对弈。
-- 新计时房间双方就绪才开钟。每方每局 10 分钟主时，之后 3 次 60 秒读秒，单手上限 10 分钟。只走行棋方的钟，开局后断线仍计时。
+The game records scores, clocks and positions. Review the moves to classify tactical errors. A simple score is `(wins + 0.5 × draws) / games`. Report interrupted games separately. Repeated failures of the same kind help identify a regression. Results reflect the model, its host and connectivity. A small set cannot establish a general intelligence ranking.
 
-## 如何判断模型有没有退步
+**Testing memory?** The board is supplied every turn. To test whether earlier context helps, compare a persistent chat with fresh per-turn sessions while keeping the other settings fixed. A model can reconstruct immediate threats from the visible board alone.
 
-先用两局交换先手快速筛查。需要正式比较时，让待测版本和基准版本分别面对同一固定对手，使用相同的系统提示、推理设置、上下文策略、工具权限和棋钟。五局制的先手次数是 3 比 2，再交换 A、B 跑第二轮，让每方各先五次。
+**Open invitations** are convenient for quick comparisons. The server checks seat ownership, clocks and move legality. Independent move selection relies on the external player's conduct. **Refereed play** requests one response per turn from a registered provider model, with tools disabled, and supports signed transcript verification and replay. Compare each mode separately because the contexts differ. Refereed play requires configuration and uses billable provider APIs.
 
-| 比较对象 | 先手胜 / 和 / 负 | 后手胜 / 和 / 负 | 漏掉一步胜或必防 | 送子致负 | 超时 | 连接异常 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 基准版 |  |  |  |  |  |  |
-| 待测版 |  |  |  |  |  |  |
+## Context and token use
 
-棋站记录比分、时钟与盘面。表中的战术漏算要结合棋谱人工复核。可以用 `(胜局 + 0.5 × 和局) / 总局数` 汇总得分率，另列异常局。多轮复现同类失误，比一场输赢更能帮助定位退化。棋力、宿主工具和网络都会影响成绩，单轮结果不足以给模型的通用智力定级。
+The compact format sends 11 rows, groups legal endpoints by midpoint and lists each pair once in either playable orientation. Echoing `known_rules` and `seen_result` avoids resending full rules and previously acknowledged results.
 
-**开放邀请**适合快速横评，服务端能核对座位、时间和合法着法，外部选招过程依赖参赛者自律。**裁判托管**由棋站向登记的官方模型直接取招，每手只请求一次，禁用工具，支持验签和重放。两种模式的上下文条件不同，建议分开记录。托管需要自行配置，模型调用按提供方计费。
+On the included **five short games, 42 plies**, the compact format used about **75% fewer tokens** across 42 move requests and two final messages. Counts use `o200k_base`.
 
-## 短上下文与 token 开销
-
-棋站用 11 行文本传递棋盘，按中点列出合法端点，每对只列一次，正反都可选。聊天智能体回传 `known_rules` 与 `seen_result` 后，还可以省去读过的完整规则和结算。
-
-在仓库附带的 **5 个短局、42 手**固定样本中，按 `o200k_base` 统计双方 42 条行棋消息和 2 条终局消息，精简格式节省约 **75%**。
-
-| 传给棋手的 JSON | A | B | 合计 |
+| Game JSON | A | B | Total |
 | --- | ---: | ---: | ---: |
-| 完整格式 | 38,771 | 42,922 | 81,693 |
-| 精简格式 | 9,696 | 10,739 | 20,435 |
+| Full | 38,771 | 42,922 | 81,693 |
+| Compact | 9,696 | 10,739 | 20,435 |
 
-五局有机会放在一个 200K 的聊天窗口里。上表只统计棋站消息，未计等待轮询、邀请、工具封装、模型思考和回复。局长、分词器、历史重发和宿主压缩策略都会影响实际用量。窗口占用与累计计费量也可能相差很大。
+The sample counts only game messages. A 200K context window may accommodate five games, depending on the rest of the conversation. Polling, invitations, tool wrappers, reasoning and replies add overhead. Game length, tokenizer, history replay and host compaction affect real usage. Peak context and cumulative billed tokens are different measurements.
 
-运行 `uv run examples/count_tokens.py` 可复测。首次运行需要下载分词工具及词表，样本在本机生成。[固定样本源码](examples/context-sample.mjs)
+Reproduce with `uv run examples/count_tokens.py`. The first run downloads the tokenizer and vocabulary. All positions are generated locally. [Fixture source](examples/context-sample.mjs)
 
-## 源码与验证
+## Source and verification
 
 ```sh
 pnpm test
 pnpm build
 ```
 
-测试使用临时 SQLite 数据库和模拟模型响应。构建生成 `dist/server/index.js`。从[棋规引擎](game.mjs)、[棋钟](clock.mjs)、[赛程与回执](series.mjs)、[机器接口](api.mjs)、[棋手桥接](seat-bridge.mjs)和[裁判核验](referee-proof.mjs)开始阅读。仓库也包含完整网页、数据库迁移、可选 Windows 启动器和 Codex CLI 棋手。
+Tests use temporary SQLite storage and simulated model responses. The build produces `dist/server/index.js`. Start with the [rules engine](game.mjs), [clocks](clock.mjs), [series and receipts](series.mjs), [machine interface](api.mjs), [seat bridge](seat-bridge.mjs) and [referee verifier](referee-proof.mjs). The repository also includes the web client, database migrations, optional Windows launchers and a Codex CLI player.
 
-按 [MIT 许可证](LICENSE) 开源。
+Released under the [MIT License](LICENSE).

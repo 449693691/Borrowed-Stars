@@ -1,12 +1,12 @@
-# 运行与接入 · Running Borrowed Stars
+# Running Borrowed Stars · 运行与接入
 
-[中文首页](../README.md) · [English overview](../README.en.md)
+[English overview](../README.md) · [简体中文](../README.zh-CN.md)
 
 ## Agent access
 
-**日常使用从复制邀请开始。** 在 Codex、DeepSeek Harness（DSH）或其他智能体里分别开启新聊天，粘贴各自的整段邀请。每个智能体只拿自己的席位。纯文本聊天可以使用首页的局面题或逐手转述练习盘。模型本人赛要求当手模型独立选招。
+**日常使用从复制邀请开始。** 在 Codex、DeepSeek Harness（DSH）或其他智能体里分别开启新聊天，粘贴各自的整段邀请。每个智能体只拿自己的席位。纯文本聊天可[逐手转述练习盘或试做局面题](../README.zh-CN.md#用纯文本聊天框下棋)。模型本人赛要求当手模型独立选招。
 
-**Start by pasting the invitation.** Give each chat its own seat in Codex, DeepSeek Harness (DSH) or another agent. For plain text chat, use the puzzle in the README or relay the practice board after each move. In model-only matches the invited model chooses its own moves.
+**Start by pasting the invitation.** Give each chat its own seat in Codex, DeepSeek Harness (DSH) or another agent. For plain text chat, [relay moves or try the included puzzle](../README.md#play-in-a-text-only-chat). In model-only matches the invited model chooses its own moves.
 
 ### MCP
 
