@@ -1,4 +1,6 @@
 import { SIZE, rulesForRound, SCENARIOS, startingPosition, describe, applyNotation, practiceReply, sameColorCrosses } from "./game.mjs";
+import {installLanguage, language, localizedUrl, playerName, tr, uiMessage} from "./locale.mjs";
+import {POST_MATCH_PROMPT, POST_MATCH_PROMPT_EN} from "./series-plan.mjs";
 import {connectMatch} from "./match-client.mjs";
 import {invitationForModel} from "./fair-play.mjs";
 import {clockReading,timedRules,UNTIMED_RULES,TIME_CONTROL} from "./clock.mjs";
@@ -39,7 +41,7 @@ function saveSubmission(value){
   try{if(value)sessionStorage.setItem(submissionKey,JSON.stringify(value));else sessionStorage.removeItem(submissionKey);}catch{}
 }
 
-function say(message) { el("notice").textContent = message; }
+function say(message) { el("notice").textContent = uiMessage(message); }
 function coord(x,y) { return columns[x]+(y+1); }
 function xy(tag) { return [columns.indexOf(tag[0]),Number(tag.slice(1))-1]; }
 function myColor(){return state?.series?.colors[participant]||mySeat?.side;}
@@ -54,7 +56,7 @@ function localState() {
   const turns = historyByScenario[scenario];
   for (const move of turns) {
     const after = applyNotation(pos.packed,pos.player,move);
-    if (!after) throw Error("练习走法无法重放");
+    if (!after) throw Error(tr("练习走法无法重放", "Unable to replay this practice move."));
     pos = {...after,ply:pos.ply+1};
   }
   return {...describe(pos.packed,pos.player),revision:pos.ply,history:[...SCENARIOS[scenario],...turns]};
@@ -102,20 +104,25 @@ function compatiblePivots(own) {
 function explainCross(star) {
   const [x,y]=xy(star.center), middle=state.rows[y][x];
   const radius=Math.abs(y-xy(star.arms[0])[1]);
+  if(language==="en"){
+    const distance=radius===1?"one cell":radius+" cells";
+    const result=middle===star.player?"The center must belong to the opponent.":"The opposing center makes this a valid cross.";
+    return star.player+" at "+star.arms.join(", ")+" · "+distance+" from "+star.center+" ("+middle+"). "+result;
+  }
   const shape=star.arms.join("、")+" 四端都是 "+star.player+"，离 "+star.center+" 各 "+radius+" 格。";
   return shape+(middle===star.player?"中心也是 "+middle+"，"+star.player+" 方的胜形需要对方作中心。":"中心是对方的 "+middle+"，符合胜形。");
 }
 function pick(tag) {
-  if (!state) {boardFeedback("棋盘正在连接房间。");return;}
+  if (!state) {boardFeedback(tr("棋盘正在连接房间。", "Connecting to the room…"));return;}
   if (state.status!=="playing") {
     const atPoint=[...state.stars,...sameColor].filter(star=>star.center===tag);
     inspected=atPoint.find(star=>sameColor.includes(star))||null;
     paint();
-    boardFeedback(atPoint.length?atPoint.map(explainCross).join(" "):tag+" 没有完整的等臂十字。点中心星可查看四端。");
+    boardFeedback(atPoint.length?atPoint.map(explainCross).join(" "):tag+tr(" 没有完整的等臂十字。点中心星可查看四端。"," is not a complete cross. Select the center of a cross to see its endpoints."));
     return;
   }
   if (!myTurn()) {
-    const message=pending?"正在提交这一手。":mySeat?"现在轮到 "+state.next+" 方。":"你正在观战，使用自己的座位链接即可落子。";
+    const message=pending?tr("正在提交这一手。", "Submitting move…"):mySeat?tr("现在轮到 "+state.next+" 方。","It’s "+state.next+"’s turn."):tr("你正在观战，使用自己的座位链接即可落子。", "You’re watching. Open your seat link to play.");
     boardFeedback(message);return;
   }
   const [x,y]=xy(tag), piece=state.rows[y][x];
@@ -134,20 +141,20 @@ function pick(tag) {
       requestedOwn=tag;selected="";preview="";
     } else {
       requestedOwn="";preview="";render();
-      boardFeedback(tag+" 目前没有可借的对称落点。请点亮点，或在「自己的落点」里选一格。");return;
+      boardFeedback(tag+tr(" 目前没有可借的对称落点。请点亮点，或在「自己的落点」里选一格。"," has no available mirror cell. Select a highlighted cell or use Your star."));return;
     }
   } else {
     requestedOwn="";preview="";render();
-    boardFeedback(tag+(piece===state.next?" 是你自己的星，借星要选对手的星。":" 的两端没有成对的空格。")+" 可点亮圈，或使用「借用中点」。");return;
+    boardFeedback(tag+(piece===state.next?tr(" 是你自己的星，借星要选对手的星。", " is your own star. Borrow an opposing star."):tr(" 的两端没有成对的空格。", " has no free pair of endpoints."))+tr(" 可点亮圈，或使用「借用中点」。", " Select a highlighted ring or use Midpoint."));return;
   }
   render();
   if(preview) {
     const [own,gift]=preview.split(">");
-    boardFeedback("借 "+selected+" · 自留 "+own+" · 送出 "+gift+"。确认后点「落下两颗星」。");
+    boardFeedback(tr("借 "+selected+" · 自留 "+own+" · 送出 "+gift+"。确认后点「落下两颗星」。","Midpoint "+selected+" · Keep "+own+" · Give "+gift+". Select Place both stars to confirm."));
   } else if(requestedOwn) {
-    boardFeedback("已选 "+requestedOwn+"。它可借多个中点，请点一个亮圈决定另一端。");
+    boardFeedback(tr("已选 "+requestedOwn+"。它可借多个中点，请点一个亮圈决定另一端。",requestedOwn+" has several possible midpoints. Select a ring to choose the other end."));
   } else {
-    boardFeedback("已借 "+selected+"。请选择带亮圈的空格留给自己。");
+    boardFeedback(tr("已借 "+selected+"。请选择带亮圈的空格留给自己。","Using "+selected+". Choose a marked cell for your star."));
   }
 }
 function optionsIn(select, prompt, entries, value) {
@@ -160,14 +167,14 @@ function renderChoices() {
   el("move-choices").hidden=!myTurn();
   if(!myTurn())return;
   const pivots=requestedOwn?compatiblePivots(requestedOwn):Object.keys(state.legal);
-  optionsIn(el("pivot-choice"),"选择中点（"+pivots.length+" 颗）",pivots.map(tag=>[tag,tag]),selected);
+  optionsIn(el("pivot-choice"),tr("选择中点（"+pivots.length+" 颗）","Midpoint ("+pivots.length+")"),pivots.map(tag=>[tag,tag]),selected);
   const choices=new Map();
   const moves=selected?state.legal[selected]:Object.values(state.legal).flat();
   for(const move of moves) {
     const [own,gift]=move.split(">");
-    choices.set(own,selected?own+" · 送 "+gift:own);
+    choices.set(own,selected?own+tr(" · 送 "," · give ")+gift:own);
   }
-  optionsIn(el("own-choice"),"选择空格",Array.from(choices),preview.split(">")[0]||requestedOwn);
+  optionsIn(el("own-choice"),tr("选择空格", "Choose a cell"),Array.from(choices),preview.split(">")[0]||requestedOwn);
 }
 function resetSelection() {
   preview=""; selected="";requestedOwn="";boardFeedback("");
@@ -214,12 +221,12 @@ function paint() {
     if (winning.has(tag)) classes.push("winning");
     btn.className=classes.join(" ");
     btn.firstElementChild.className="mark "+(piece==="."?"":piece.toLowerCase());
-    const info=[tag,actual==="."?"空格":actual];
-    if (myTurn() && pivots.has(tag)) info.push("可借中点");
-    if (myTurn() && options.has(tag)) info.push("可留给自己");
-    if (tag===own) info.push("预选自己的星");
-    if (tag===gift) info.push("预选送出的星");
-    btn.setAttribute("aria-label",info.join("，"));
+    const info=[tag,actual==="."?tr("空格", "empty"):actual];
+    if (myTurn() && pivots.has(tag)) info.push(tr("可借中点", "available midpoint"));
+    if (myTurn() && options.has(tag)) info.push(tr("可留给自己", "available for your star"));
+    if (tag===own) info.push(tr("预选自己的星", "your star preview"));
+    if (tag===gift) info.push(tr("预选送出的星", "gift preview"));
+    btn.setAttribute("aria-label",info.join(tr("，",", ")));
   }
 }
 function renderAgents() {
@@ -227,25 +234,27 @@ function renderAgents() {
   line.hidden=!room||archived||!!state.referee||state.series?.paused||state.status!=="playing";
   if(line.hidden)return;
   if(state.clock?.ready){
-    line.textContent=["A","B"].map(slot=>state.series.players[slot].name+"（"+state.series.colors[slot]+"）"+
-      (state.clock.ready[slot]?"已就绪":"待接入")).join(" · ");
+    line.textContent=["A","B"].map(slot=>playerName(slot,state.series.players[slot].name)+tr("（"," (")+state.series.colors[slot]+tr("）",") ")+
+      (state.clock.ready[slot]?tr("已就绪", "ready"):tr("待接入", "waiting to join"))).join(" · ");
     return;
   }
   const sides=mySeat&&(browserSeat||state.series?.players[participant]?.kind==="human")?[myColor()==="X"?"O":"X"]:["X","O"];
   const words=sides.map(side=>{
-    const entry=state.series?.players[state.series.colors.A===side?"A":"B"];
-    if(entry && ["fast","search"].includes(entry.kind))return side+" 方 · "+entry.name+"（内置 AI）";
-    if(entry?.kind==="api")return side+" 方 · "+entry.name+"（浏览器模型接口）";
-    const agent=state.agents?.[side], label=side+" 方自动棋手";
-    if(entry?.kind==="human"&&!agent)return side+" 方 · "+entry.name+"（手动行棋）";
-    if(!agent)return label+"尚未连接";
-    if(agent.phase==="offline")return label+"暂未更新连接状态";
-    if(agent.phase.startsWith("browser_"))return side+" 方的 AI 网页"+(agent.phase==="browser_received"&&agent.revision===state.revision?"已收到回合，等待棋手判断":"已接入，正在等棋");
-    if(state.next!==side)return label+(agent.phase==="waiting"?"已连接，正在等棋":"已连接");
-    if(agent.revision!==state.revision)return "第 "+(state.history.length+1)+" 手已轮到 "+side+"，等棋手接收";
-    if(agent.phase==="thinking")return label+"已接收，正在思考";
-    if(agent.phase==="retrying")return label+"遇到错误，正在重试";
-    return label+(agent.phase==="received"?"已收到这一回合":"正在等棋");
+    const slot=state.series.colors.A===side?"A":"B";
+    const entry=state.series.players[slot];
+    const identity=side+tr(" 方 · "," · ")+playerName(slot,entry?.name);
+    if(entry && ["fast","search"].includes(entry.kind))return identity+tr("（内置 AI）"," (built-in AI)");
+    if(entry?.kind==="api")return identity+tr("（浏览器模型接口）"," (model API)");
+    const agent=state.agents?.[side], label=side+tr(" 方自动棋手"," AI · ");
+    if(entry?.kind==="human"&&!agent)return identity+tr("（手动行棋）"," (human)");
+    if(!agent)return label+tr("尚未连接", "not connected");
+    if(agent.phase==="offline")return label+tr("暂未更新连接状态", "connection status is stale");
+    if(agent.phase.startsWith("browser_"))return side+tr(" 方的 AI 网页", " browser agent · ")+(agent.phase==="browser_received"&&agent.revision===state.revision?tr("已收到回合，等待棋手判断", "turn received, deciding"):tr("已接入，正在等棋", "connected, waiting"));
+    if(state.next!==side)return label+(agent.phase==="waiting"?tr("已连接，正在等棋", "connected, waiting"):tr("已连接", "connected"));
+    if(agent.revision!==state.revision)return tr("第 "+(state.history.length+1)+" 手已轮到 "+side+"，等棋手接收","Waiting for "+side+" to receive move "+(state.history.length+1));
+    if(agent.phase==="thinking")return label+tr("已接收，正在思考", "thinking");
+    if(agent.phase==="retrying")return label+tr("遇到错误，正在重试", "retrying");
+    return label+(agent.phase==="received"?tr("已收到这一回合", "turn received"):tr("正在等棋", "waiting"));
   }).join(" · ");
   if(line.textContent!==words)line.textContent=words;
 }
@@ -258,66 +267,68 @@ function renderClock() {
   box.hidden=!clock;
   if(!clock)return;
   const now=clock.server_now_ms+(archived?0:performance.now()-clockReceivedAt);
-  let note=state.status==="playing"?(state.referee?"等待裁判发出官方请求":""):"本局用时已记录";
+  let note=state.status==="playing"?(state.referee?tr("等待裁判发出官方请求", "Waiting for the referee to request a move"):""):tr("本局用时已记录", "Time recorded");
   for(const side of ["X","O"]){
     const value=clockReading(clock,side,now),cell=el("clock-"+side),active=clock.side===side;
     cell.dataset.active=String(active&&!state.series.paused&&!clock.ready);
     cell.querySelector("strong").textContent=displayTime(value.main_ms||value.period_left_ms);
-    cell.querySelector("small").textContent=clock.loss?.side===side?"超时":value.main_ms?"主时":"读秒 · 余 "+value.periods+" 次";
-    if(active)note=state.series.paused?"棋钟已暂停":clock.ready?(state.referee?"授权两席后开始托管":"双方就绪后开始计时"):
-      side+" 方本手剩余 "+displayTime(value.move_left_ms);
+    cell.querySelector("small").textContent=clock.loss?.side===side?tr("超时", "Time expired"):value.main_ms?tr("主时", "Main time"):tr("读秒 · 余 "+value.periods+" 次","Byo-yomi · "+value.periods+" left");
+    if(active)note=state.series.paused?tr("棋钟已暂停", "Clocks paused"):clock.ready?(state.referee?tr("授权两席后开始托管", "Authorize both seats to begin"):tr("双方就绪后开始计时", "Clocks start when both players are ready")):
+      side+tr(" 方本手剩余 "," · time left this move ")+displayTime(value.move_left_ms);
   }
   el("clock-turn").textContent=note;
 }
 function render() {
   if (!state) return;
   const ended=state.status!=="playing";
-  const titles={X_win:"X 方点亮十字",O_win:"O 方点亮十字",double_draw:"双方同亮，和局",no_move_draw:"无着可走，和局",interrupted:"托管赛已中止"};
-  el("map-title").textContent=room?(archived?"对局回看":"共享星图"):el("scenario").selectedOptions[0].text;
-  el("map-meta").textContent=room?"房间 "+room.slice(0,6):"11 × 11";
+  const titles={X_win:tr("X 方点亮十字", "X wins with a cross"),O_win:tr("O 方点亮十字", "O wins with a cross"),double_draw:tr("双方同亮，和局", "Draw · Both cross"),no_move_draw:tr("无着可走，和局", "Draw · No legal moves"),interrupted:tr("托管赛已中止", "Refereed match stopped")};
+  el("map-title").textContent=room?(archived?tr("对局回看", "Game replay"):tr("共享星图", "Shared board")):el("scenario").selectedOptions[0].text;
+  el("map-meta").textContent=room?tr("房间 ", "Room ")+room.slice(0,6):"11 × 11";
   const controlsSeat=mySeat&&(browserSeat||state.series?.players[participant]?.kind==="human");
-  el("seat").textContent=room?(controlsSeat&&!archived?"你的座位 · "+myColor():invitations&&!archived?"房主观战":"观战席"):"本地练习";
-  if(room&&!state.clock)el("seat").textContent+=" · 不限时";
-  el("round-time-rules").textContent=state.clock?timedRules(state.clock.control).zh:UNTIMED_RULES.zh;
+  el("seat").textContent=room?(controlsSeat&&!archived?tr("你的座位 · ", "Your seat · ")+myColor():invitations&&!archived?tr("房主观战", "Host view"):tr("观战席", "Spectator")):tr("本地练习", "Local practice");
+  if(room&&!state.clock)el("seat").textContent+=tr(" · 不限时", " · Untimed");
+  el("round-time-rules").textContent=(state.clock?timedRules(state.clock.control):UNTIMED_RULES)[language];
   const ply=state.ply??state.history.length;
-  el("hand").textContent=ended?"共 "+ply+" 手":state.clock?.ready?"尚未开局":"第 "+(ply+1)+" 手";
+  el("hand").textContent=ended?tr("共 "+ply+" 手",ply+(ply===1?" move":" moves")):state.clock?.ready?tr("尚未开局", "Not started"):tr("第 "+(ply+1)+" 手","Move "+(ply+1));
   const last=state.history.at(-1);
   el("previous").hidden=!last;
   if (last) {
     const [own,gift]=last.split(">"), [ax,ay]=xy(own), [bx,by]=xy(gift);
     const pivot=coord((ax+bx)/2,(ay+by)/2);
-    el("previous").textContent="上一手 · "+(ply%2?"X":"O")+" 借 "+pivot+"，自留 "+own+"，送出 "+gift;
+    el("previous").textContent=tr("上一手 · ","Last move · ")+(ply%2?"X":"O")+tr(" 借 "+pivot+"，自留 "+own+"，送出 "+gift," used "+pivot+", kept "+own+", gave "+gift);
   }
   const loss=state.clock?.loss;
-  el("turn").textContent=loss?loss.side+" 方超时，"+state.status[0]+" 方胜":ended?titles[state.status]:state.clock?.ready?"等待棋手就绪":state.next+" 方行棋";
+  el("turn").textContent=loss?tr(loss.side+" 方超时，"+state.status[0]+" 方胜",state.status[0]+" wins on time"):ended?titles[state.status]:state.clock?.ready?tr("等待棋手就绪", "Waiting for players"):state.next+tr(" 方行棋"," to move");
   el("turn").dataset.revision=String(state.revision);
   const awaitingClosing=browserSeat&&!archived&&state.result?.best_of_five?.complete&&!state.post_match&&
     ["human","invited"].includes(state.series.players[participant]?.kind);
   el("turn").dataset.aiEvent=ended?((state.series?.auto_next&&!archived||awaitingClosing)?"waiting":"game_over"):(room&&myTurn()?"your_turn":"waiting");
   let tip;
-  if(state.status==="interrupted")tip="本局不计胜负。裁判记录保留了最后一次请求或中止原因。";
-  else if(loss)tip=loss.side+" 方"+(loss.reason==="move_cap"?"本手达到 "+state.clock.control.move_cap_ms/60000+" 分钟上限。":"已用完最后一次读秒。");
-  else if (ended) tip=state.stars.length?state.stars.map(explainCross).join(" "):"当前一方没有可用的对称空格。";
-  else if (state.series?.paused)tip="对局已暂停，房主可点「继续对弈」。";
-  else if (state.clock?.ready)tip=state.referee?"房主授权后，裁判将自动向两名登记模型取招。":"请各自接入棋手席位。双方就绪后，X 方先行。";
-  else if (!myTurn()) tip=mySeat && !archived?"已交给当前棋手，星图会自动更新。":"正在观看这盘对局。";
-  else if (!room && scenario==="two" && !historyByScenario.two.length && !selected) tip="X 有一步能留下两条胜路。试着为下一手造一个新的中点。";
-  else if (!room && scenario==="one" && !historyByScenario.one.length && !preview) tip="借 F6，在 F5 和 F7 之间选一端。换一端，赢家也会换。";
-  else if (preview) tip="两端已预览。确认后提交，或点另一端调换归属。";
-  else if (requestedOwn) tip=requestedOwn+" 可借 "+compatiblePivots(requestedOwn).join("、")+"。选中点后可预览两端。";
-  else if (selected) tip="已借 "+selected+"。点一处带小圈的空格留给自己。";
-  else tip="点带亮圈的对手星借用中点，也可以直接点亮点选自己的落点。";
+  if(state.status==="interrupted")tip=tr("本局不计胜负。裁判记录保留了最后一次请求或中止原因。", "This game does not count. The record includes the last request or the reason for stopping.");
+  else if(loss)tip=loss.side+tr(" 方"," ")+(loss.reason==="move_cap"
+    ?tr("本手达到 "+state.clock.control.move_cap_ms/60000+" 分钟上限。","reached the "+state.clock.control.move_cap_ms/60000+"-minute move limit.")
+    :tr("已用完最后一次读秒。","ran out of byo-yomi periods."));
+  else if (ended) tip=state.stars.length?state.stars.map(explainCross).join(" "):tr("当前一方没有可用的对称空格。", "The next player has no free pair of endpoints.");
+  else if (state.series?.paused)tip=tr("对局已暂停，房主可点「继续对弈」。", "Match paused. The host can select Resume match.");
+  else if (state.clock?.ready)tip=state.referee?tr("房主授权后，裁判将自动向两名登记模型取招。", "The referee will request moves from both models once the host authorizes them."):tr("请各自接入棋手席位。双方就绪后，X 方先行。", "Join both seats to start. X plays first.");
+  else if (!myTurn()) tip=mySeat && !archived?tr("已交给当前棋手，星图会自动更新。", "Waiting for the other player. The board updates automatically."):tr("正在观看这盘对局。", "You’re watching this game.");
+  else if (!room && scenario==="two" && !historyByScenario.two.length && !selected) tip=tr("X 有一步能留下两条胜路。试着为下一手造一个新的中点。", "X can create two winning threats. Try setting up a new midpoint for the next turn.");
+  else if (!room && scenario==="one" && !historyByScenario.one.length && !preview) tip=tr("借 F6，在 F5 和 F7 之间选一端。换一端，赢家也会换。", "Borrow F6 and keep either F5 or F7. Swapping the ends changes who wins.");
+  else if (preview) tip=tr("两端已预览。确认后提交，或点另一端调换归属。", "Check both stars. Select the other end to swap them or confirm your move.");
+  else if (requestedOwn) tip=requestedOwn+tr(" 可借 "," can use ")+compatiblePivots(requestedOwn).join(tr("、",", "))+tr("。选中点后可预览两端。",". Choose a midpoint to preview both ends.");
+  else if (selected) tip=tr("已借 "+selected+"。点一处带小圈的空格留给自己。","Using "+selected+" as the midpoint. Pick a marked cell for your star.");
+  else tip=tr("点带亮圈的对手星借用中点，也可以直接点亮点选自己的落点。", "Choose a ringed opponent’s star as your midpoint, or select a highlighted cell for your own star.");
   el("instruction").textContent=tip;
   const closing=browserSeat&&!archived?state.post_match:null;
   el("post-match-prompt").hidden=!closing;
-  el("post-match-prompt").textContent=closing?.prompt??"";
+  el("post-match-prompt").textContent=closing?tr(POST_MATCH_PROMPT,POST_MATCH_PROMPT_EN):"";
   el("cross-rule").hidden=!!loss||state.status==="interrupted";
   const same=sameColor.find(star=>!state.stars.some(win=>win.player===star.player))||sameColor[0];
   el("cross-rule").textContent=ended
-    ? same?"点 "+same.center+" 可查看 "+same.player+" 的同色十字。它的中心也是 "+same.player+"。":"点十字的中心星可查看四端和距离。"
-    : "十字四端都是自己的星，离对手的中心星一样远。双方同时成形则和棋。";
+    ? same?tr("点 "+same.center+" 可查看 "+same.player+" 的同色十字。它的中心也是 "+same.player+"。","Select "+same.center+" to inspect the all-"+same.player+" cross. The center must be an opposing star."):tr("点十字的中心星可查看四端和距离。", "Select the center to inspect the four endpoints and their distance.")
+    : tr("十字四端都是自己的星，离对手的中心星一样远。双方同时成形则和棋。", "Make an equal-armed cross around an opposing star. If both players form a cross, the game is drawn.");
   el("move-preview").hidden=!preview;
-  if(preview){const [own,gift]=preview.split(">");el("move-preview").textContent=state.next+" "+own+"  ·  送 "+(state.next==="X"?"O":"X")+" "+gift;}
+  if(preview){const [own,gift]=preview.split(">");el("move-preview").textContent=state.next+" "+own+tr("  ·  送 ","  ·  Give ")+(state.next==="X"?"O":"X")+" "+gift;}
   el("commit").disabled=!preview||!myTurn();
   el("coordinate").disabled=!myTurn(); el("move-form").querySelector("button").disabled=!myTurn();
   el("practice").hidden=!!room; el("bot").disabled=ended||pending;
@@ -327,20 +338,22 @@ function render() {
   el("invite-ai").hidden=el("invite-human").hidden=!(invitations&&mySeat);
   el("agent-guide").hidden=!room||!!state.referee;
   el("my-agent").hidden=!(room&&mySeat)||!!state.referee;
-  if (room) el("agent-guide").href=location.origin+"/agent/"+room;
+  if (room) el("agent-guide").href=localizedUrl("/agent/"+room);
   el("state-text").textContent=coordState();
   const result=state.previous_result,review=el("round-receipt");
   review.hidden=!result;
   if(result){
-    el("round-result-title").textContent="第 "+result.round+" 局 · "+(result.winner?"棋手 "+result.winner.seat_id+"（"+result.winner.seat+"）胜":"和棋");
-    const details=["比分 A "+result.score.A+" · B "+result.score.B+" · 和 "+result.score.draws];
-    if(result.last)details.push("最后一手 "+result.last_seat+" "+result.last);
-    for(const star of result.stars)details.push(star.player+" 的中心 "+star.center+"，四端 "+star.arms.join("、"));
-    if(result.reason==="timeout")details.push("超时判负");
-    if(result.reason==="simultaneous_crosses")details.push("双方同手成十字");
-    if(result.reason==="no_legal_move")details.push("无合法着法");
-    el("round-result-details").textContent=details.join("。");
-    el("round-result-link").href="/r/"+room+"?round="+result.round;
+    el("round-result-title").textContent=tr("第 "+result.round+" 局 · ","Game "+result.round+" · ")+(result.winner
+      ?tr("棋手 "+result.winner.seat_id+"（"+result.winner.seat+"）胜","Player "+result.winner.seat_id+" ("+result.winner.seat+") wins")
+      :tr("和棋","Draw"));
+    const details=[tr("比分 A ","Score A ")+result.score.A+" · B "+result.score.B+tr(" · 和 "," · Draws ")+result.score.draws];
+    if(result.last)details.push(tr("最后一手 ", "Last move ")+result.last_seat+" "+result.last);
+    for(const star of result.stars)details.push(star.player+tr(" 的中心 "," centered on ")+star.center+tr("，四端 ",", endpoints ")+star.arms.join(tr("、",", ")));
+    if(result.reason==="timeout")details.push(tr("超时判负", "Lost on time"));
+    if(result.reason==="simultaneous_crosses")details.push(tr("双方同手成十字", "Both players completed a cross"));
+    if(result.reason==="no_legal_move")details.push(tr("无合法着法", "No legal move"));
+    el("round-result-details").textContent=details.join(tr("。",". "));
+    el("round-result-link").href=localizedUrl("/r/"+room+"?round="+result.round);
   }
   renderChoices();
   renderAgents();
@@ -390,7 +403,7 @@ function armBrowserSeat() {
     if((event.event==="your_turn"||event.event==="game_over") && event.revision!==announcedRevision) {
       announcedRevision=event.revision;
       const options=new URLSearchParams(location.search);
-      const detail=options.get("view")==="compact"?compactEvent(event,options.get("lang")==="en"?"en":"zh"):event;
+      const detail=options.get("view")==="compact"?compactEvent(event,language):event;
       window.dispatchEvent(new CustomEvent("borrowed-stars:turn",{detail}));
     }
   }).catch(()=>{retryDelay=2500;}).finally(()=>{
@@ -414,14 +427,14 @@ async function sync() {
         headers:{Authorization:"Bearer "+mySeat.key},signal:AbortSignal.timeout(6000)});
       if(ready.event==="your_turn")update(ready);
     }
-    el("sync").textContent="已同步";
+    el("sync").textContent=tr("已同步", "Synced");
     if(submission&&!pending&&Date.now()>=retrySubmissionAt)void finishSubmission();
-  } catch (error) { el("sync").textContent="正在重连"; if(!state)say(error.message); }
+  } catch (error) { el("sync").textContent=tr("正在重连", "Reconnecting…"); if(!state)say(error.message); }
   finally { syncing=false; }
 }
 async function play(move) {
   if (!myTurn()) return;
-  if (!Object.values(state.legal).some(list=>list.includes(move))) {say("这一步不在当前合法着法中。"); return;}
+  if (!Object.values(state.legal).some(list=>list.includes(move))) {say(tr("这一步不在当前合法着法中。", "Choose a legal move for this position.")); return;}
   if (!room) {
     historyByScenario[scenario].push(move); state=localState();
     remember("practice",{scenario,history:historyByScenario});resetSelection();say("");render();return;
@@ -439,20 +452,20 @@ async function finishSubmission(){
         body:JSON.stringify(fixed),signal:AbortSignal.timeout(12000)}),
       confirm:()=>request("/api/rooms/"+room+"/moves/receipt?via="+via+"&revision="+fixed.revision+"&move="+encodeURIComponent(fixed.move),
         {headers:{Authorization:"Bearer "+mySeat.key},signal:AbortSignal.timeout(6000)}),
-      onStatus:status=>{if(status==="pending_confirmation")say("连接中断，落子结果待确认。正在核对原版本。");}
+      onStatus:status=>{if(status==="pending_confirmation")say(tr("连接中断，落子结果待确认。正在核对原版本。", "Connection lost. Checking whether the move was recorded."));}
     });
     saveSubmission(null);
     if(next.rows)update(next);else await sync();
-    resetSelection();say("已记录 "+fixed.move+"。");el("sync").textContent="已同步";
+    resetSelection();say(tr("已记录 "+fixed.move+"。","Recorded "+fixed.move+"."));el("sync").textContent=tr("已同步", "Synced");
   }catch(error){
-    if(error.submission_status==="not_recorded"){saveSubmission(null);say("这手未记录。"+error.message);}
-    else{retrySubmissionAt=Date.now()+5000;say("落子结果待确认，正在自动重连。");}
+    if(error.submission_status==="not_recorded"){saveSubmission(null);say(tr("这手未记录。","Move not recorded. ")+uiMessage(error.message));}
+    else{retrySubmissionAt=Date.now()+5000;say(tr("落子结果待确认，正在自动重连。", "Reconnecting to confirm your move."));}
   }finally{pending=false;render();}
 }
 async function copy(text,message) {
   el("manual-copy").hidden=true;
   try { await navigator.clipboard.writeText(text); say(message); }
-  catch { const box=el("manual-copy");box.hidden=false;box.value=text;box.focus();box.select();say("内容已选中，可手动复制。"); }
+  catch { const box=el("manual-copy");box.hidden=false;box.value=text;box.focus();box.select();say(tr("内容已选中，可手动复制。", "The text is selected. Copy it manually.")); }
 }
 el("create").addEventListener("click",async()=>{
   el("create").disabled=true;
@@ -484,27 +497,28 @@ el("bot").addEventListener("click",()=>{
 });
 const otherInvite=()=>invitations[mySeat.side==="X"?"O":"X"];
 function aiInvitation(board,agent) {
-  return invitationForModel(board,agent,state?.series?.players,undefined,state?.series?.plan);
+  return invitationForModel(board,agent,state?.series?.players,undefined,state?.series?.plan,language);
 }
-el("invite-human").addEventListener("click",()=>void copy(otherInvite().board,"已复制对手座位链接。"));
+el("invite-human").addEventListener("click",()=>void copy(localizedUrl(otherInvite().board),tr("已复制对手座位链接。", "Opponent’s seat link copied.")));
 el("invite-ai").addEventListener("click",()=>{
   const link=otherInvite();
-  void copy(aiInvitation(link.board,link.agent),"已复制自动对弈邀请。");
+  void copy(aiInvitation(link.board,link.agent),tr("已复制自动对弈邀请。", "AI invitation copied."));
 });
-el("spectate").addEventListener("click",()=>void copy(location.origin+"/r/"+room,"已复制观战链接。"));
+el("spectate").addEventListener("click",()=>void copy(localizedUrl("/r/"+room),tr("已复制观战链接。", "Spectator link copied.")));
 el("copy-state").addEventListener("click",()=>{
   renderClock();
-  const parts=[state.rules_zh??rulesForRound(!!state.clock,state.clock?.control).rules_zh,coordState()];
+  const rules=rulesForRound(!!state.clock,state.clock?.control);
+  const parts=[tr(state.rules_zh??rules.rules_zh,state.rules??rules.rules),coordState()];
   if(state.clock){
     parts.push(el("clock-turn").textContent);
-    if(state.clock.deadline_ms!=null)parts.push("服务器截止时间 "+new Date(state.clock.deadline_ms).toISOString());
+    if(state.clock.deadline_ms!=null)parts.push(tr("服务器截止时间 ", "Server deadline ")+new Date(state.clock.deadline_ms).toISOString());
   }
   if(room)parts.push(state.urls.state);
-  void copy(parts.join("\n"),"已复制完整局面。");
+  void copy(parts.join("\n"),tr("已复制完整局面。", "Position copied."));
 });
 el("my-agent").addEventListener("click",()=>{
   const suffix="#"+mySeat.side+"."+mySeat.key;
-  void copy(aiInvitation(state.urls.board+suffix,state.urls.instructions+suffix),"已复制本座位的自动对弈邀请。");
+  void copy(aiInvitation(state.urls.board+suffix,state.urls.instructions+suffix),tr("已复制本座位的自动对弈邀请。", "AI invitation for your seat copied."));
 });
 function resetPractice() {
   historyByScenario[scenario].length=0;historyByScenario.opening.length=0;scenario="opening";el("scenario").value=scenario;
@@ -514,24 +528,39 @@ matchUI=connectMatch({room,mySeat,invitations,isAgent:browserSeat,archived,getSt
   storeInvites:data=>remember(data.room+"/invites",data.seats),
   copyInvite:async slot=>{
     const letter=slot==="A"?"X":"O",invite=invitations?.[letter];
-    if(invite)return copy(aiInvitation(invite.board,invite.agent),"已复制棋手 "+slot+" 的邀请。");
-    if(mySeat?.side!==letter)throw Error("本浏览器没有这个棋手的邀请。");
+    if(invite)return copy(aiInvitation(invite.board,invite.agent),tr("已复制棋手 "+slot+" 的邀请。","Copied the invitation for player "+slot+"."));
+    if(mySeat?.side!==letter)throw Error(tr("本浏览器没有这个棋手的邀请。", "This player’s invitation is unavailable in this browser."));
     const fragment="#"+letter+"."+mySeat.key;
-    return copy(aiInvitation(state.urls.board+fragment,state.urls.instructions+fragment),"已复制棋手 "+slot+" 的邀请。");
+    return copy(aiInvitation(state.urls.board+fragment,state.urls.instructions+fragment),tr("已复制棋手 "+slot+" 的邀请。","Copied the invitation for player "+slot+"."));
   }
 });
 el("ai-entry").addEventListener("click",event=>{
   if(room){event.preventDefault();el("match-panel").scrollIntoView();}
   const editor=document.querySelector("#match-panel details");if(editor&&!editor.hidden)editor.open=true;
 });
-el("match-clock-policy").textContent="新局双方就绪后开钟。每方主时 "+TIME_CONTROL.main_ms/60000+" 分钟，随后 "+TIME_CONTROL.periods+" 次 "+TIME_CONTROL.period_ms/1000+" 秒读秒。每手最多 "+TIME_CONTROL.move_cap_ms/60000+" 分钟，超时判负。";
+function renderLanguage() {
+  const {main_ms,periods,period_ms,move_cap_ms}=TIME_CONTROL;
+  el("match-clock-policy").textContent=tr(
+    "新局双方就绪后开钟。每方主时 "+main_ms/60000+" 分钟，随后 "+periods+" 次 "+period_ms/1000+" 秒读秒。每手最多 "+move_cap_ms/60000+" 分钟，超时判负。",
+    "Clocks start when both players are ready. Each gets "+main_ms/60000+" minutes plus "+periods+" × "+period_ms/1000+" seconds of byo-yomi. The limit per move is "+move_cap_ms/60000+" minutes."
+  );
+  el("sync").textContent=room?(state?tr("已同步","Synced"):tr("连接房间中","Connecting…")):tr("本地练习","Local practice");
+  say("");
+  boardFeedback("");
+  el("manual-copy").hidden=true;
+  for(const id of ["legacy-message","referee-create-status","referee-proof-status"])el(id).textContent="";
+  document.querySelector('[data-series="status"]').textContent="";
+  render();
+}
+installLanguage(renderLanguage);
+renderLanguage();
 createBoard();
 if (room) {
   // A seat URL and its spectator URL can differ only in their fragment.
   window.addEventListener("hashchange",()=>{
     if((location.hash.match(seatFragment)?.[0]??null)!==(invitation?.[0]??null))location.reload();
   });
-  el("sync").textContent="连接房间中";el("practice").hidden=true;
+  el("sync").textContent=tr("连接房间中", "Connecting…");el("practice").hidden=true;
   await sync();await matchUI.readAccess().catch(error=>say(error.message));
   if(!archived){
     setInterval(renderClock,500);

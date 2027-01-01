@@ -6,7 +6,19 @@ import {compactEvent,compactReceipt} from "./agent-view.mjs";
 import { hostRoute } from "./host.mjs";
 import {readAudit,recoverReferee,refereeInfo,refereeStep} from "./referee.mjs";
 import {MODEL_CONDUCT,PERSONAL_ZH,PERSONAL_EN} from "./fair-play.mjs";
-function agentGuide(origin, id, state) {
+function agentGuide(origin, id, state, language) {
+  if(language==="en"){
+    const current=JSON.stringify(compactEvent(state,"en"));
+    if(state.referee)return "Refereed match · Spectators and signed record\n"+state.referee.audit+"\n"+current;
+    return [
+      "Borrowed Stars · Player guide", PERSONAL_EN, state.rules,
+      "Use your complete machine seat URL with wait_for_turn. Choose a legal move on your_turn, then call play_and_wait with the same URL, revision and move. Repeat on waiting until game_over. Each wait lasts at most 20 seconds.",
+      "A and B keep their seats while X and O swap each game. Read seat before every move. If a response is lost, call check_move with the original revision and move.",
+      "MCP "+origin+"/api/mcp", "Wait "+state.urls.wait+"?view=compact&lang=en&fair=model", "Submit "+state.urls.moves+"?view=compact&lang=en",
+      "Use the key after the dot in the seat fragment as your Bearer token. Keep it private.",
+      "Current position", current
+    ].join("\n");
+  }
   if(state.referee)return "裁判托管赛 · 公开观战与签名棋谱\n"+state.referee.audit+"\n"+JSON.stringify(compactEvent(state,"zh"));
   const urls = endpoints(origin,id);
   return [
@@ -138,7 +150,7 @@ async function mcp(request,db,origin,env) {
         const immediate=method==="play_turn" && !auto;
         const seconds=immediate?0:waitDuration(args.wait_seconds??auto?.searchParams.get("wait_seconds"));
         played=method==="wait_for_turn"?null:await playTurn(db,origin,id,key,args.revision,args.move,replyInChat);
-        if(immediate){data=language?compactReceipt(played):played;language=null;}
+        if(immediate){data=language?compactReceipt(played,language):played;language=null;}
         else if(played?.post_match){
           const slot=played.post_match.seat_id;
           data={...played,event:"game_over",round:played.series.round,seat_id:slot,seat:played.series.colors[slot]};
@@ -218,7 +230,7 @@ export async function serve(request, db, assets, env={},execution) {
         const input = await smallJson(request);
         const key = bearer(request);
         const played=await playTurn(db,url.origin,parts[2],key,input.revision,input.move,repliesInChat(url));
-        return asJson(language?compactReceipt(played):played);
+        return asJson(language?compactReceipt(played,language):played);
       }
     }
     if (request.method === "GET" && url.pathname === "/api/rules") return asJson({
@@ -229,7 +241,7 @@ export async function serve(request, db, assets, env={},execution) {
       time_control:TIME_CONTROL,notation:"OWN>GIFT",create:"POST /api/rooms",mcp:"/api/mcp",chatgpt_mcp:"/mcp"});
     if (request.method === "GET" && parts[0] === "agent" && parts.length === 2) {
       const state = view(await publicRoom(db,parts[1],env),url.origin);
-      const guide=language&&!state.referee?(language==="en"?"Use your full invitation with wait_for_turn, then play_and_wait. Repeat on waiting until game_over.":"用完整邀请调用 wait_for_turn，亲选后调用 play_and_wait。waiting 续等，game_over 结束。")+"\n"+JSON.stringify(compactEvent(state,language)):agentGuide(url.origin,parts[1],state);
+      const guide=language&&!state.referee?(language==="en"?"Use your full invitation with wait_for_turn, then play_and_wait. Repeat on waiting until game_over.":"用完整邀请调用 wait_for_turn，亲选后调用 play_and_wait。waiting 续等，game_over 结束。")+"\n"+JSON.stringify(compactEvent(state,language)):agentGuide(url.origin,parts[1],state,url.searchParams.get("lang"));
       return new Response(guide,{headers:{...commonHeaders,"content-type":"text/plain; charset=utf-8"}});
     }
     const route = parts[0] === "r" && parts.length === 2 && roomIdPattern.test(parts[1]) ? "/" : url.pathname;

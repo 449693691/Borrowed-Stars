@@ -39,3 +39,42 @@ aside{min-width:0}.turn-block{padding:2px 0 18px}.turn-line{color:var(--muted);f
 summary{cursor:pointer;font-size:14px;font-weight:550}details[open] summary{margin-bottom:12px}.rules{margin:0;padding-left:1.3rem;font-size:14px;line-height:1.65}.rules li+li{margin-top:5px}.example{gap:14px;margin-top:8px;font-size:13px;color:var(--muted)}.example pre,.state-text{font-family:"IBM Plex Mono",Consolas,monospace}.example pre{margin:0;color:#275b52;font-weight:bold}.state-text{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9ede3;padding:10px;border-radius:8px;font-size:13px;line-height:1.35}a{color:#23594f}#manual-copy{width:100%}.notice:empty{display:none}.notice{margin-top:6px}[hidden]{display:none!important}
 @media(max-width:720px){.table{grid-template-columns:1fr;gap:20px}.map{max-width:570px;width:100%;justify-self:center}.identity{gap:10px}aside{display:block}.turn-block{padding-bottom:13px}.emblem{display:none}}
 @media(max-width:390px){main{padding:12px}.identity p{font-size:12px}.map{padding:9px}.atlas{grid-template-columns:1.2em minmax(0,1fr)}.map-foot{gap:9px}.outline{padding:8px}.cell.target::after{inset:32%}}
+
+/* Keep the controls reachable when English labels take another line. */
+.language{display:inline-flex;align-items:center;border:1px solid #b8c8bb;border-radius:9px;padding:3px;gap:2px;background:#fbfaf4}
+.language button{font-size:14px;padding:6px 10px;line-height:1.3;border:0;border-radius:6px;background:transparent;white-space:nowrap}
+.language button[aria-pressed=true]{background:#28574d;color:#fff}
+.language button[aria-pressed=false]:hover{background:#e3ede4}
+html[lang=en] .identity h1{font-family:"DM Sans","Segoe UI",system-ui,sans-serif;font-size:clamp(32px,3.9vw,45px);letter-spacing:-.045em}
+html[lang=en] .identity p{line-height:1.45;max-width:31em}
+html[lang=en] .header-actions{flex-shrink:0}
+html[lang=en] .group select,html[lang=en] .move-choices select{font-family:inherit}
+html[lang=en] .series-player-fields{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+html[lang=en] .series-standing .series-invite{justify-self:stretch;font-size:13px;line-height:1.35;padding:7px 4px}
+html[lang=en] .series-standing [data-field=wins]{line-height:1.45}
+html[lang=en] .chess-clock>div{min-width:0}
+html[lang=en] .series-panel .series-plan select{font-size:14px}
+.series-standing .series-invite{border-color:#9fb9ab}
+#agent-status,#instruction,#notice,.series-head span,.previous,.board-feedback{overflow-wrap:anywhere}
+@media(max-width:960px){
+  header{flex-wrap:wrap}
+  .header-actions{justify-content:flex-start}
+  .identity{min-width:0}
+}
+@media(min-width:721px) and (max-width:895px){
+  .table{grid-template-columns:minmax(0,1.5fr) minmax(305px,1fr);gap:22px}
+}
+@media(max-width:720px){
+  header{align-items:flex-start;gap:16px}
+  .header-actions{width:100%;justify-content:space-between;gap:8px}
+  .language button{padding:6px 8px}
+}
+@media(max-width:430px){
+  .header-actions a,.header-actions .outline,.language button{font-size:13px}
+  .header-actions .outline{padding:8px 9px}
+  .language button{padding:6px}
+}
+@media(max-width:360px){
+  .header-actions{justify-content:flex-start;gap:8px 14px}
+  html[lang=en] .series-player-fields{grid-template-columns:1fr}
+}

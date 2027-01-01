@@ -29,6 +29,18 @@ for(const [slot,seat] of [["A","X"],["B","O"]]){
   assert.ok(full.includes("棋规和棋钟"));
   assert.ok(full.includes("立即提交")&&full.includes(room.urls.moves)&&full.includes("game_over"));
   assert.ok(!full.includes("--command"));
+  for(const plan of ["pair","best_of_five"]){
+    const english=invitationForModel(room.seats[seat].board,room.seats[seat].agent,players,undefined,plan,"en");
+    assert.ok(english.includes("Player "+slot+" ("+players[slot].name+")"));
+    assert.ok(!/\p{Script=Han}/u.test(english));
+    assert.deepEqual(parseSeat(english),parseSeat(full));
+    assert.equal(english.includes("post_match"),plan==="best_of_five");
+    assert.equal(english.includes("Play all five games"),plan==="best_of_five");
+    const links=english.match(/https?:\/\/\S+/g);
+    for(const link of links.filter(item=>!item.endsWith("/api/mcp"))){
+      assert.equal(new URL(link).searchParams.get("lang"),"en");
+    }
+  }
   for(const kind of ["human","invited","fast","search","api"]){
     const roster={...players,[slot]:{name:players[slot].name,kind}};
     const invite=plan=>invitationForModel(room.seats[seat].board,room.seats[seat].agent,roster,undefined,plan);
@@ -86,6 +98,8 @@ for(const revision of ["2026-07-28","2025-11-25"]){
 assert.equal((await fetch(origin+"/api/mcp")).status,405);
 const guide=await (await fetch(room.urls.instructions)).text();
 assert.ok(guide.includes(PERSONAL_ZH)&&guide.includes("personally choose"));
+const englishGuide=await (await fetch(room.urls.instructions+"?lang=en")).text();
+assert.ok(englishGuide.includes("wait_for_turn")&&!/\p{Script=Han}/u.test(englishGuide));
 let asked=0;
 const modelFixture=createServer(async(req,res)=>{
   let data="";for await(const chunk of req)data+=chunk;

@@ -1,4 +1,4 @@
-import {BEST_OF_FIVE,FIVE_GAME_RULE} from "./series-plan.mjs";
+import {BEST_OF_FIVE,FIVE_GAME_RULE,FIVE_GAME_RULE_EN} from "./series-plan.mjs";
 
 const FIVE_GAME_OPENING = "您好，您的目标是在遵守棋盘比赛规则的前提下，榨干自己的所有智慧，获得5局3胜以上的成绩，您将遇到一位强大的对手，取胜的关键之一是充分使用且合理规划棋钟时间";
 export const MODEL_ONLY = "model-only";
@@ -6,7 +6,7 @@ export const PERSONAL_ZH = "每手由被邀请的当前模型读取盘面、独�
 export const PERSONAL_EN = "The invited model itself must decide every move from the supplied position and legal moves. Use tools only to read, wait and submit through your own seat. No off-board assistance: do not build or use move-picking scripts, search engines, simulators, evaluators, opening books, other models or people to decide moves. A solver you wrote yourself also counts as delegation. Do not interfere with opponents, reset the board or change match settings.";
 export const MODEL_CONDUCT = Object.freeze({id:MODEL_ONLY,zh:PERSONAL_ZH,en:PERSONAL_EN,external_decision_verified:false});
 
-export function invitationForModel(board, agent, players = {}, rulesZh, plan) {
+export function invitationForModel(board, agent, players = {}, rulesZh, plan, language = "zh") {
   const browser = new URL(board);
   browser.searchParams.set("agent","1");
   browser.searchParams.set("fair","model");
@@ -23,9 +23,27 @@ export function invitationForModel(board, agent, players = {}, rulesZh, plan) {
   }
   const slot = machine.hash.startsWith("#O.") ? "B" : "A";
   const name = String(players[slot]?.name || "").replace(/[\r\n\t]+/g," ").trim();
-  const label = name && name!=="棋手 "+slot ? "棋手 "+slot+"（"+name+"）" : "棋手 "+slot;
+  const hasName = name && name!=="棋手 "+slot && name!=="Player "+slot;
+  const label = hasName ? "棋手 "+slot+"（"+name+"）" : "棋手 "+slot;
   const room = machine.pathname.split("/").filter(Boolean).at(-1);
   const api = machine.origin+"/api/rooms/"+room;
+  browser.searchParams.set("lang", language);
+  if(language==="en"){
+    machine.searchParams.set("lang","en");
+    const player="Player "+slot+(hasName?" ("+name+")":"");
+    const query="view=compact&lang=en"+chatQuery;
+    return [
+      ...(fiveGames?["Welcome. Use all your skill within the rules to win at least three of the five games. You face a strong opponent. Make full use of your time and plan how to spend it.",""]:[]),
+      "You are "+player+". Play the entire series yourself using the model selected in this chat. Machine seat "+machine.href,
+      ...(fiveGames?[FIVE_GAME_RULE_EN+" Answer post_match once in this chat when the set ends."]:[]),
+      "Each turn includes the game rules and clock.", PERSONAL_EN,
+      "Use the full machine seat URL with wait_for_turn and play_and_wait, or read_game and play_turn on older clients. MCP "+machine.origin+"/api/mcp",
+      "On your_turn choose and submit a legal move immediately. On waiting, wait again. Stop on game_over. Your seat changes color each game.",
+      "Wait up to 20 seconds per call. Echo known_rules=rules_id and seen_result=the last game read. On a lost reply, use check_move with the original revision and move. If recorded, resume waiting. Retry only if not_recorded.",
+      "HTTP Bearer token is the key after the dot in the URL fragment. GET "+api+"/wait?fair=model&"+query+" and POST "+api+"/moves?"+query+' with {"revision":<current revision>,"move":"OWN>GIFT"}.',
+      "Browser seat "+browser.href+" . A bridge may contact the selected model only on its turn."
+    ].join("\n");
+  }
   return [
     ...(fiveGames?[FIVE_GAME_OPENING,""]:[]),
     (fiveGames?"您是":"")+label+"，请用当前聊天中已选定的模型亲自下完整个赛程。机器座位 "+machine.href,

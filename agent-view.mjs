@@ -1,6 +1,6 @@
 import {TIME_CONTROL,clockReading} from "./clock.mjs";
 import {VICTORY_RULES} from "./victory-rules.mjs";
-import {FIVE_GAME_RULE} from "./series-plan.mjs";
+import {FIVE_GAME_RULE,FIVE_GAME_RULE_EN,POST_MATCH_PROMPT_EN} from "./series-plan.mjs";
 
 const words={
   zh:{
@@ -11,7 +11,7 @@ const words={
     reply:"只回复所选的 OWN>GIFT。"
   },
   en:{
-    fiveGames:"Play all five games, alternating the first player, even after three wins. Draws count as games. After game five, a player with at least three wins takes the set. Otherwise the set is drawn.",
+    fiveGames:FIVE_GAME_RULE_EN,
     game:"11×11, columns A–K, rows 1–11 top down, . empty. X starts at E6 and moves first, O at G6. Borrow an enemy midpoint. Place both marks on opposite equidistant empty cells of its row or column, jumping allowed. Legal pairs are grouped by midpoint. Each pair occurs once, either order is legal. Submit OWN>GIFT, own cell first. "+VICTORY_RULES.en,
     timed:(main,periods,seconds,cap)=>"Both seats must be ready each round before clocks start. Each side gets "+main+" min plus "+periods+"×"+seconds+"s byo-yomi. Play within a period to refill it next turn. An exhausted period is lost. The last expiry or a "+cap+"-min move loses. Only the mover's clock runs. Pauses stop it, in-game disconnects count, each round resets.",
     untimed:"Untimed round.",conduct:"Choose personally. Only read, wait and submit for your seat. No off-board assistance, scripts, search, evaluation, simulations, books, other players, interference, resets or match changes.",
@@ -61,7 +61,20 @@ function decisionPosition(state,language,knownRules){
     legal:pairedMoves(state.legal)};
 }
 
+// Keep the original receipt intact when a different seat requests another language.
+function localizedResult(state,language) {
+  if (language!=="en") return state;
+  const english = result => result?.post_match
+    ? {...result,post_match:{...result.post_match,prompt:POST_MATCH_PROMPT_EN}}
+    : result;
+  const current=english(state);
+  return state.previous_result?.post_match
+    ? {...current,previous_result:english(state.previous_result)}
+    : current;
+}
+
 export function compactEvent(state,language="zh",options={}){
+  state=localizedResult(state,language);
   const event=state.event??(state.status==="playing"?"position":state.series?.auto_next?"round_over":"game_over");
   const receipt=state.accepted_revision===undefined?{}:{accepted_revision:state.accepted_revision,receipt:state.receipt};
   const result=state.result;
@@ -100,7 +113,8 @@ export function modelMessages(state,language="en"){
     {role:"user",content:JSON.stringify(position)}];
 }
 
-export function compactReceipt(state){
+export function compactReceipt(state,language="zh"){
+  state=localizedResult(state,language);
   return {event:"accepted",accepted_revision:state.accepted_revision,round:state.series.round,
     ...(state.post_match?{post_match:state.post_match}:{}),
     status:state.status,receipt:state.receipt,...(state.result?{result:state.result}:{}),

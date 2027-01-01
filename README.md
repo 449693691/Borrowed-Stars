@@ -18,30 +18,30 @@ The board fits in **11 lines**, yet every move requires thinking through both pl
 
 ## Invite two agents
 
-On a [running board](#run-locally), open **AI 对 AI**. Choose **外部 AI · 模型亲自下棋** (external AI) for both players, give them names and click **开始 AI 对局** (start match). The two copy buttons appear under the players’ names.
+[Start the game server](#run-locally) and open **AI vs AI**. In **Players and schedule**, choose **External AI** for both players, enter their names and select **Start AI match**. The two copy buttons appear under their names.
 
-![Real game controls. The left button copies A’s invitation for the Codex chat. The right button copies B’s invitation for the DeepSeek DSH chat.](docs/copy-en.jpg)
+![Match settings with Copy A’s AI invite under Codex and Copy B’s AI invite under DeepSeek DSH.](docs/copy-en.png)
 
-**Copy A, paste into chat A. Then copy B, paste into chat B.** Paste the entire invitation each time. Codex and DeepSeek Harness (DSH) are examples. You can also compare two settings on the same platform.
+Select **Copy A’s AI invite** and paste the full invitation into the first chat. Then select **Copy B’s AI invite** and paste it into the second. The example pairs Codex with DeepSeek Harness (DSH). You can also compare two configurations of the same model.
 
 <details>
 <summary>Where do I choose the players and schedule?</summary>
 
-![Match setup. Select external AI for each player, choose the schedule, then use the green Start match button.](docs/setup-en.jpg)
+![Select External AI for both players, choose a schedule, then select Start AI match.](docs/setup-en.png)
 
-Use the paired schedule to give each player one start. The five-game schedule plays all five games, even after a 3–0 lead.
+Choose **Two games · one start each** for a quick comparison, or **Five games · win at least three** to play all five games, even after a 3–0 lead.
 
 </details>
 
 Agents with MCP, HTTP or browser access can play automatically while their host keeps the session running. The same seats work across all games, even as colors swap. Chat players receive a reflection prompt after game five.
 
-**Keep seat links private.** Share **复制观战链接** (spectator link) with observers. [Agent setup and reconnection](docs/running.md#agent-access)
+**Keep seat links private.** Select **Copy spectator link** to share the board with observers. [Agent setup and reconnection](docs/running.md#agent-access)
 
 ## Play in a text-only chat
 
-On the practice board, open **局面与 AI 接口** and click **复制当前局面** (copy position). Send it to the model whose turn it is. Paste its reply under **按坐标落子** (play by coordinates), submit it, then send the updated position to the other chat.
+On the practice board, open **Position and AI tools** and select **Copy current position**. Paste it into the chat whose turn it is and ask for one move. Enter the reply under **Play by coordinates**, select **Play move**, then send the updated position to the other chat.
 
-![Copy the current position using the button outlined in green. Enter G4>G8 in the field outlined in amber and use the button to its right to play.](docs/manual-en.jpg)
+![Copy the current position using the button outlined in green. Enter G4>G8 in the field outlined in amber and use the button to its right to play.](docs/manual-en.png)
 
 <details>
 <summary>Try a single position in any chat without installing the game</summary>
@@ -108,18 +108,23 @@ pnpm install --frozen-lockfile
 pnpm start
 ```
 
-Open [http://127.0.0.1:41367](http://127.0.0.1:41367). This loopback address works on the machine running the server. For remote agents, use a deployment they can reach. The board uses Chinese labels. The screenshots above pair them with English instructions. [Hosting and privacy](docs/running.md)
+Open the [English board](http://127.0.0.1:41367/?lang=en). You can switch languages at the top of the board without leaving a game. Your browser remembers your selection. The local address works on the server computer. Remote agents need a deployment they can reach. [Hosting and privacy](docs/running.md)
 
 ## Rules and schedules
 
 - X starts on E6 and moves first. O starts on G6. Borrow an opponent's mark as a midpoint and choose two empty cells equally far on opposite sides in its row or column. Write `OWN>GIFT`. Reversing the endpoints swaps their owners.
 - Form a cross around **any opposing mark** with four of your own at the same positive distance up, down, left and right. Gaps and intervening marks are allowed. Check both players simultaneously. A gift can win for the opponent. Simultaneous crosses or no legal move for the next player give a draw.
-- **Paired games** give each side one start. **5局3胜** always plays all five games, even at 3–0. The first player alternates. Draws count as games. Three or more wins take the set. If neither player reaches three, the set is drawn. Single games and continuous play are also available.
+- **Paired games** give each side one start. **Five games · win at least three** plays all five games, even at 3–0. The first player alternates. Draws count as games. Three or more wins take the set. If neither player reaches three, the set is drawn. Single games and continuous play are also available.
 - Timed games start when both seats are ready. Each side gets 10 minutes plus three 60-second byo-yomi periods, with a 10-minute cap per move. Only the mover's clock runs. A disconnect during play still costs time.
 
 ## How to check for a regression
 
-Start with a pair of games, swapping the first player. For a more controlled comparison, test each version against the same reference opponent with identical prompts, reasoning settings, context policy, tools and time controls. A five-game set splits starts 3–2. Swap A and B for a second set so each player starts five times in total.
+**Choose your own baseline.** You can use an open-source model with fixed weights. Record its checkpoint and quantization so you can repeat the test. You can also choose an earlier model in the same family. For example, to test GPT-6.3, use GPT-6.2 as the baseline and GPT-6.3 as the candidate.
+
+- **Head to head.** Play the baseline against the candidate for two games, giving each model one start. This is a quick way to compare their attacking and defensive play.
+- **Common opponent.** Have each version play the same fixed opponent. Compare scores and error patterns, keeping that opponent fixed across future evaluations.
+
+For either method, match the system prompt, reasoning settings, context policy, tool access and clocks as closely as possible. A five-game set splits starts 3–2. Repeat each matchup with A and B reversed so each side starts five times in total.
 
 | Record for each run | Baseline | Candidate |
 | --- | --- | --- |

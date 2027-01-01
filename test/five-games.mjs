@@ -68,6 +68,10 @@ for(let game=1;game<=5;game++){
 assert.equal((await wait("B",true)).event,"game_over");
 for(const slot of ["A","B"]){
   assert.deepEqual((await aiWait(slot)).post_match,notice(slot,5));
+  const english=await request(room.urls.wait+"?reply=chat&fair=model&wait_seconds=0&view=compact&lang=en",{headers:auth[slot]});
+  assert.equal(english.event,"game_over");
+  assert.ok(english.post_match.prompt.startsWith("The match is over."));
+  assert.equal(english.post_match.seat_id,slot);
   assert.deepEqual((await aiWait(slot,false)).post_match,notice(slot,5));
   const link=new URL(room.seats[slot==="A"?"X":"O"].automatic);
   link.searchParams.set("fair","model");link.searchParams.set("wait_seconds","0");
